@@ -55,6 +55,7 @@ Here you run one step at a time, and you decide what the numbers mean. The **Pro
 | For clients | Build your own report | Your name on the report |
 | Also answers | | Why did traffic drop? Is this niche worth a site? Did the change work? |
 | Worksheets and checklists | One by one, from the episode pages | All in one download |
+| The handbook | [Chapter 10 as a sample](https://aiseoindetail.com/files/seo-in-detail-handbook-chapter-10.pdf) | The whole method as a book: 50 chapters in English, German, Spanish and French |
 | Price | Free | $49 once, VAT included. 12 months of updates, 14-day refund |
 
 **[See the sample report (PDF)](https://aiseoindetail.com/files/ai-seo-in-detail-sample-report.pdf)** · **[Get the Pro Kit](https://aiseoindetail.com/pro-kit/?utm_source=github&utm_medium=repo&utm_campaign=readme-pro-kit)**
