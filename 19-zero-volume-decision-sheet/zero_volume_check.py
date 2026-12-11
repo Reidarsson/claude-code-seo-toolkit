@@ -17,6 +17,9 @@ Inputs (CSV with a header row; column names are matched loosely):
   --gsc      your Search Console export or API pull:  query, impressions [, clicks, position]
              (aggregate over the same 4 whole weeks; anonymised queries never appear as rows)
   --volumes  your volume list:                       keyword, volume
+             An EMPTY volume cell (or null / None / NaN) counts as 0: DataForSEO returns no value below its floor of
+             about 10 searches a month. A keyword that is in the list with an empty volume is "volume 0"; only a
+             keyword that is not in the file at all is "not in list".
 Matching is on lower-cased, whitespace-collapsed text, exact. "Espresso  Grinder" = "espresso grinder", but
 "espresso grinders" is a different row. Check the singular/plural pairing first (episode 20).
 
@@ -71,11 +74,21 @@ def load_volumes(path):
     kc, vc = pick(cols, "keyword", "query", "phrase"), pick(cols, "volume", "search_volume", "search volume")
     if not kc or not vc:
         sys.exit(f"{path}: need columns 'keyword' and 'volume' (found: {list(cols.values())})")
-    vol = {}
+    vol, unreadable = {}, []
     for r in rows:
-        v = num(r[vc])
-        if v is not None:
-            vol[norm(r[kc])] = max(v, vol.get(norm(r[kc]), 0))  # duplicates: keep the higher, never sum
+        k = norm(r[kc])
+        if not k:
+            continue
+        raw = (r[vc] or "").strip()
+        # DataForSEO gives no value below its floor (~10/month): present with an empty value = 0, not "unknown"
+        v = 0.0 if raw.lower() in ("", "null", "none", "nan") else num(raw)
+        if v is None:
+            unreadable.append(f"{k!r}: {raw!r}")
+            continue
+        vol[k] = max(v, vol.get(k, 0))  # duplicates: keep the higher, never sum
+    if unreadable:
+        print(f"Warning: {len(unreadable)} volume cell(s) are not a number and were skipped (those keywords count as "
+              f"'not in list'), for example {unreadable[0]}", file=sys.stderr)
     return vol
 
 
@@ -131,17 +144,22 @@ def cmd_run(a):
 def cmd_selftest():
     t = pathlib.Path(tempfile.mkdtemp(prefix="zv-"))
     (t / "g.csv").write_text("Query,Clicks,Impressions,Position\nespresso grinder,10,1000,4.0\nEspresso  Grinder,0,500,6.0\n"
-                             "burr grinder static fix,0,20,38.5\nmoka pot roast,1,30,9\nunknown phrase,0,450,12\nzero phrase,0,0,0\n")
-    (t / "v.csv").write_text("keyword,volume\nespresso grinder,8100\nespresso grinder,5400\nburr grinder static fix,0\nmoka pot roast,90\nzero phrase,0\n")
+                             "burr grinder static fix,0,20,38.5\nmoka pot roast,1,30,9\nunknown phrase,0,450,12\nzero phrase,0,0,0\n"
+                             "empty cell phrase,0,40,15\nnull phrase,0,10,20\n")
+    (t / "v.csv").write_text("keyword,volume\nespresso grinder,8100\nespresso grinder,5400\nburr grinder static fix,0\nmoka pot roast,90\nzero phrase,0\n"
+                             "empty cell phrase,\nnull phrase,null\n")
     rows = {r["query"]: r for r in classify(t / "g.csv", t / "v.csv")}
     assert rows["espresso grinder"]["impressions"] == 1500 and rows["espresso grinder"]["tool_volume"] == 8100  # merged, max not sum
     assert rows["espresso grinder"]["position"] == round((4 * 1000 + 6 * 500) / 1500, 1)                         # impression-weighted
     assert rows["burr grinder static fix"]["group"] == "volume 0" and rows["unknown phrase"]["group"] == "not in list"
+    # in the file with an empty volume = below the floor (0); absent from the file = not in list
+    assert rows["empty cell phrase"]["group"] == "volume 0" and rows["empty cell phrase"]["tool_volume"] == 0
+    assert rows["null phrase"]["group"] == "volume 0"
     tot = sum(r["impressions"] for r in rows.values())
     shares = {g: sum(r["impressions"] for r in rows.values() if r["group"] == g) / tot for g in ("volume 0", "volume > 0", "not in list")}
-    assert abs(sum(shares.values()) - 1) < 1e-9 and abs(shares["not in list"] - 450 / 2000) < 1e-9
+    assert abs(sum(shares.values()) - 1) < 1e-9 and abs(shares["not in list"] - 450 / 2050) < 1e-9
     summarize(list(rows.values()), 5)
-    print("selftest OK: loose headers, case/space normalisation, duplicate volume rows (max, no sum), weighted position, three groups.")
+    print("selftest OK: loose headers, case/space normalisation, duplicate volume rows (max, no sum), weighted position, empty volume = 0, three groups.")
 
 
 def main():

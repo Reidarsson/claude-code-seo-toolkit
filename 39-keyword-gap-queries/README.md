@@ -52,7 +52,8 @@ caught; the rule stays deliberately cautious.
 
 The script prints it, from rows down to the keywords to verify. Filters, in order:
 
-1. **Same settings:** the run stops if the exports differ in location, snapshot, language or filters.
+1. **Same settings:** the run stops if the exports differ in location, snapshot, language or filters. Use `--no-subdomains` on every
+   export in episode 38, or on none.
 2. **Search Console** (`--gsc`, free, and the best source for your own site): a query export with `query` or `Top queries`, `Impressions`
    and `Position`. Anything with real impressions moves from missing to weak. "Real" here is at least 10 impressions
    (`--gsc-min-impressions`), **a rule of thumb of this kit**.
@@ -87,7 +88,7 @@ remove brand and topic rows yourself. The file needs SQLite 3.25+ with JSON func
 
 The script was tested against a stub API only. No paid call was made to build this kit. The endpoint `/v3/serp/google/organic/live/advanced`,
 the request fields `keyword`, `location_code`, `language_code`, `device`, `depth`, and the item fields `type`, `rank_group`, `domain`, `url`
-follow the episode 27 script and are not confirmed against the current documentation. The price is from the episode. The `verify` step
+follow the episode 27 script and are not confirmed against the current documentation. The price is from December 2026. The `verify` step
 checks desktop results.
 
 ---

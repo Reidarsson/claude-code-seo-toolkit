@@ -179,7 +179,7 @@ def run_inspections(urls, inspect, limit):
         if ok is not None:
             out[u] = ok
         if (i + 1) % 10 == 0:
-            print(f"  {i + 1}/{min(len(urls), limit)} inspected", file=sys.stderr)      # 1-3 seconds each
+            print(f"  {i + 1}/{min(len(urls), limit)} inspected", file=sys.stderr)      # a few seconds each: 100 URLs take 5-10 minutes
     return out, states
 
 

@@ -4,8 +4,12 @@
 From "AI SEO In Detail", Episode 34: Mobile vs Desktop vs Location SERPs (youtube.com/@AISEOInDetail).
 
 COST (read this first): this script costs $0. It reads your local SQLite file and calls no API. The snapshots are
-what cost money: about $0.004 per request at depth 10 on DataForSEO, so 20 keywords on 2 devices = 40 requests =
-about 16 cents. That price assumes mobile costs the same as desktop; check the cost in your own response.
+what cost money: about $0.006 per request at depth 20 on DataForSEO, so 20 keywords on 2 devices = 40 requests =
+about 24 cents. That price assumes mobile costs the same as desktop; check the cost in your own response.
+
+Fetch the snapshots at depth 20, not 10. Depth counts every element on the page (features included), so depth 10
+often holds only 6-9 organic results, and two near-identical pages then can't reach the threshold of 8. The script
+warns for every keyword and sample where either page has fewer than 10 organic results.
 
 Input: a SQLite file with the table serp_items (snapshot_id, keyword, location, device, date, type, rank_group,
 rank_absolute, domain, url, title), the table from episodes 27 and 33.
@@ -92,6 +96,11 @@ def compare(snaps, by, baseline, same, similar):
         for val in sorted(g, key=lambda v: (v != baseline, v)):
             dev, loc, s = g[val]
             n = "" if val == baseline else len(base["top10"] & s["top10"])
+            if val != baseline and min(len(base["top10"]), len(s["top10"])) < 10:
+                nb, ns = len(base["top10"]), len(s["top10"])
+                notes.append(f"'{kw}' ({fixed}): {val} has {ns} organic results in the top 10 and {baseline} has {nb}, so the "
+                             f"overlap can be at most {min(nb, ns)} of 10" + (f" and can't reach {same} (same page)" if min(nb, ns) < same else "")
+                             + ". Fetch these snapshots at depth 20.")
             rows.append({"keyword": kw, "device": dev, "location": loc, "overlap_top10": n, "local_pack": s["local_pack"],
                          "first_organic_pos": s["first_organic_pos"], "decision": "baseline" if val == baseline else decide(n, same, similar)})
     return rows, notes
@@ -112,6 +121,9 @@ def run(a):
     for n in notes:
         print("Note:", n)
     print("Matching URLs do not mean equal visibility: compare first_organic_pos too.")
+    if any("Fetch these snapshots at depth 20" in n for n in notes):
+        print("Warning: some pages have fewer than 10 organic results (depth counts every element on the page). "
+              "Their overlap is capped below 10; fetch at depth 20.")
     if a.out:
         with open(a.out, "w", newline="", encoding="utf-8") as f:
             wr = csv.DictWriter(f, fieldnames=OUT); wr.writeheader(); wr.writerows(rows)
@@ -169,7 +181,20 @@ def cmd_selftest():
         connect(bad); raise AssertionError("should exit")
     except SystemExit:
         pass
-    print("\nselftest OK: overlap of top 10 organic URLs, thresholds 8 and 5, local pack, first organic position, latest snapshot per setting, device and location modes, date warning, schema check.")
+    # depth 10 with features on the page: only 7 organic results each, identical pages, overlap capped at 7
+    db = sqlite3.connect(t / "serp.db")
+    seven = [f"h{i}.test/" for i in range(7)]
+    add("short page", "desktop", "national", "2026-10-01", seven, first=4)
+    add("short page", "mobile", "national", "2026-10-01", seven, first=4)
+    db.commit()
+    snaps = latest_snapshots(db, None); db.close()
+    rows4, notes4 = compare(snaps, "device", "desktop", 8, 5)
+    sp = [r for r in rows4 if r["keyword"] == "short page" and r["device"] == "mobile"][0]
+    assert sp["overlap_top10"] == 7, sp
+    warn = [n for n in notes4 if n.startswith("'short page'")]
+    assert len(warn) == 1 and "mobile has 7 organic results" in warn[0] and "desktop has 7" in warn[0] and "at most 7" in warn[0] and "depth 20" in warn[0], warn
+    assert not any(n.startswith("'cold brew ratio'") and "depth 20" in n for n in notes4), "full pages must not warn"
+    print("\nselftest OK: overlap of top 10 organic URLs, thresholds 8 and 5, local pack, first organic position, latest snapshot per setting, device and location modes, date warning, short-page warning, schema check.")
 
 
 def main():

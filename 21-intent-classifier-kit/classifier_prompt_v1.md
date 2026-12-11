@@ -8,16 +8,20 @@ LABELS
 - commercial: the searcher is comparing options before buying.
 - transactional: the searcher wants to buy or act now.
 - navigational: the searcher wants a specific site or brand.
+- local: the searcher wants a place or service nearby, to visit or call.
 - unclear: the text alone cannot settle it. Use this instead of guessing.
 
 Allow one label per keyword. If a keyword could be two of the labels and you cannot choose, the answer is unclear.
+A bare product or category name with no other words ("burr grinder", "coffee scales") is commercial: the searcher
+is still comparing options. Do not use unclear or transactional for it.
 
 EXAMPLES (made up; replace with three short examples per label from your own list)
 informational: "how to descale an espresso machine", "what is a burr grinder", "why is my espresso sour"
-commercial: "best espresso grinder", "flat vs conical burrs", "espresso grinder reviews"
+commercial: "best espresso grinder", "flat vs conical burrs", "burr grinder"
 transactional: "buy burr grinder", "gooseneck kettle price", "coffee scale coupon"
 navigational: "example-shop login", "example-shop opening hours", "competitor-a returns"
-unclear: "burr grinder", "coffee scale", "milk frother"
+local: "espresso machine repair near me", "coffee roaster nearby", "barista course exampleville"
+unclear: "cold brew", "pour over", "espresso"
 
 CONFIDENCE
 high: you would be surprised if a careful human disagreed.

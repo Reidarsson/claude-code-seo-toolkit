@@ -7,9 +7,9 @@ From **AI SEO In Detail, Episode 27: Live SERP API, Get Real Results Programmati
 A screenshot of a results page can't be sorted, filtered or compared. This script fetches live Google results through the
 DataForSEO API, sorts each page by item type, and stores it twice: the raw response as a file, the parsed items as rows.
 
-**Cost: one live request per keyword, about $0.004 at depth 10 and about $0.008 at depth 30** (December 2026, check
-current pricing). 400 keywords is about $1.60 at depth 10 and about $3.20 at depth 30. The default is a **dry run** that
-prints keywords x price and calls nothing. `--live` prints the same sum and waits for you to type `yes`. `parse`, `report`
+**Cost: one live request per keyword, about $0.004 at depth 10, $0.006 at depth 20 and $0.008 at depth 30** (December
+2026, check current pricing). 400 keywords is about $1.60 at depth 10, $2.40 at depth 20 and $3.20 at depth 30. The default
+is a **dry run** that prints keywords x price, and the minimum run time, and calls nothing. `--live` prints the same sum and waits for you to type `yes`. `parse`, `report`
 and `selftest` cost nothing.
 
 ```bash
@@ -28,8 +28,14 @@ python3 serp_snapshot.py report                  # who ranks, features, first or
 - **Location, language, device and depth have no defaults.** Forgetting one gives no error, only slightly wrong
   conclusions. Give the location as `--location-code` (2840 = United States) or `--location-name`, and use the same form
   every run: it is stored as you passed it, so `2840` and a name count as two different settings.
-- **Depth is 10 or 30**, the two depths with a known price. Use 10 for analysis, 30 only when you need pages two and three.
+- **Depth is 10, 20 or 30**, the three depths with a known price. Depth counts every element on the page, features
+  included, so depth 10 often returns only 6 to 9 organic results. Use 10 for reading features, intent and who ranks,
+  **20 when an exact position or an absence matters** ("are we in the top 10?"), 30 when you need pages two and three.
 - Stdlib only, Python 3.9+. One task per request, with a pause of 0.5 seconds between requests (`--pause`).
+- **Run time: each request takes at least about 40 seconds**, up to 260, because DataForSEO waits while it resolves Google's
+  redirect links (`resolve_goto_urls`, see the update below). Requests run one at a time, so 100 keywords take over an
+  hour and 400 keywords take five hours or more. Split a big list into batches you can leave running. Cached pages are
+  skipped, so a stopped run can be restarted with the same command.
 - After a run it prints the real price per task. If it differs from the estimate, the price list has changed: pass `--price`.
 
 ## What is stored
@@ -59,23 +65,28 @@ snapshots taken with different settings must never be compared.
   an AI summary.
 
 ```sql
+-- One location, one device, the latest date. Change the two values, then run the queries below.
+CREATE TEMP VIEW k AS SELECT * FROM serp_items
+WHERE location = '2840' AND device = 'mobile'
+  AND date = (SELECT MAX(date) FROM serp_items WHERE location = '2840' AND device = 'mobile');
+
 -- Who ranks most often across my keywords?
-SELECT domain, COUNT(*) AS slots FROM serp_items
-WHERE date = '2026-10-01' AND type = 'organic' AND rank_group <= 10
+SELECT domain, COUNT(*) AS slots FROM k WHERE type = 'organic' AND rank_group <= 10
 GROUP BY domain ORDER BY slots DESC LIMIT 30;
 
 -- Which keywords have a video row?
-SELECT DISTINCT keyword FROM serp_items WHERE date = '2026-10-01' AND type = 'video';
+SELECT DISTINCT keyword FROM k WHERE type = 'video';
 
 -- Where does the first organic result start?
-SELECT keyword, MIN(rank_absolute) AS first_organic FROM serp_items
-WHERE date = '2026-10-01' AND type = 'organic' GROUP BY keyword ORDER BY first_organic DESC;
+SELECT keyword, MIN(rank_absolute) AS first_organic FROM k WHERE type = 'organic'
+GROUP BY keyword ORDER BY first_organic DESC;
 
--- This month against last month, keyword by keyword, same settings only
+-- The latest date against the one before, keyword by keyword, same settings only
 SELECT a.keyword, a.rank_group AS before, b.rank_group AS after
-FROM serp_items a JOIN serp_items b
+FROM serp_items a JOIN k b
   ON a.keyword = b.keyword AND a.location = b.location AND a.device = b.device AND a.domain = b.domain AND a.type = b.type
-WHERE a.date = '2026-10-01' AND b.date = '2026-11-01' AND a.type = 'organic' AND a.domain = 'example-shop.test';
+WHERE a.date = (SELECT MAX(date) FROM serp_items WHERE date < (SELECT MAX(date) FROM k) AND location = '2840' AND device = 'mobile')
+  AND a.type = 'organic' AND a.domain = 'example-shop.test';
 ```
 
 ## When a task fails

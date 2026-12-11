@@ -11,9 +11,9 @@ What it does:
             A keyword that matches two labels ("best price") is NOT decided: it is a conflict and goes to the classifier.
             Only keywords new to the database are touched: label what's new, never relabel everything.
   batches   writes the waiting keywords as ready prompts, about 100 per batch.
-  validate  checks one model answer. Is every label one of the five? Is every confidence high, medium or low? Is every
-            keyword in the batch returned exactly once? Good rows are stored; anything that fails stays waiting and is
-            re-sent by the next "batches" run.
+  validate  checks one model answer. Is every label one of the six (five core labels plus unclear)? Is every confidence
+            high, medium or low? Is every keyword in the batch returned exactly once? Good rows are stored; anything
+            that fails stays waiting and is re-sent by the next "batches" run.
   sample    draws a random sample (default 50) to a blind CSV with no model answers in it. Label it yourself.
   score     compares your labels with the model's, shows where you disagree, logs the agreement rate with the date and
             the prompt version, and writes a CSV you can paste into intent-sample-sheet.xlsx.
@@ -40,11 +40,12 @@ Requires: Python 3.9+, standard library only.
 import argparse, collections, csv, datetime as dt, json, pathlib, random, re, sqlite3, sys, tempfile
 
 sys.dont_write_bytecode = True
-RULE_LABELS = ("informational", "commercial", "transactional", "navigational")
+RULE_LABELS = ("informational", "commercial", "transactional", "navigational", "local")   # the five core labels
 ALL_LABELS = RULE_LABELS + ("unclear",)
 CONFIDENCE = ("high", "medium", "low")
 PAGE_TYPE = {"informational": "guide", "commercial": "comparison or review", "transactional": "product or category page",
-             "navigational": "brand page (leave alone unless the brand is yours)", "unclear": "check the results page"}
+             "navigational": "brand page (leave alone unless the brand is yours)",
+             "local": "location page + Google Business Profile", "unclear": "check the results page"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS keyword_intent(keyword TEXT PRIMARY KEY, label TEXT NOT NULL, confidence TEXT NOT NULL,
     source TEXT NOT NULL, prompt_version TEXT NOT NULL, labeled_at TEXT NOT NULL);
@@ -206,7 +207,7 @@ def check_answer(expected, items):
             problems.append(f"not in this batch: {k!r}"); continue
         label, conf = str(it.get("label", "")).lower(), str(it.get("confidence", "")).lower()
         if label not in ALL_LABELS:
-            problems.append(f"{k!r}: label {label!r} is not one of the five"); continue
+            problems.append(f"{k!r}: label {label!r} is not one of {', '.join(ALL_LABELS)}"); continue
         if conf not in CONFIDENCE:
             problems.append(f"{k!r}: confidence {conf!r} is not high, medium or low"); continue
         candidates[k] = (label, conf)
@@ -327,7 +328,8 @@ def cmd_selftest():
     t = pathlib.Path(tempfile.mkdtemp(prefix="intent-"))
     rules = {"version": "rules-test", "ignore": ["stove top"], "labels": {
         "informational": ["how", "what", "why", "guide"], "commercial": ["best", "vs", "versus", "review", "reviews", "top"],
-        "transactional": ["buy", "price", "prices", "cheap", "coupon", "coupons", "near me"], "navigational": ["example-shop"]}}
+        "transactional": ["buy", "price", "prices", "cheap", "coupon", "coupons"], "navigational": ["example-shop"],
+        "local": ["near me", "nearby"]}}
     (t / "rules.json").write_text(json.dumps(rules))
     compiled, ignore = compile_rules(rules)
     lab = lambda k: classify_by_rules(k, compiled, ignore)[0]
@@ -335,7 +337,8 @@ def cmd_selftest():
     assert lab("buyer's grinder") == []                                                 # whole word: buy does not fire on buyer's
     assert lab("buyer's guide") == ["informational"]                                    # guide fires, buy does not
     assert lab("best price") == ["commercial", "transactional"]                         # two rules: a conflict, not a pick
-    assert lab("espresso repair near me") == ["transactional"]
+    assert lab("espresso repair near me") == ["local"] and lab("coffee roaster nearby") == ["local"]
+    assert lab("buy grinder near me") == ["transactional", "local"]                     # two labels: a conflict
     assert lab("stove top espresso maker") == []                                        # ignore list
     assert lab("example-shop login") == ["navigational"] and lab("burr grinder") == []
     kws = ["how to descale an espresso machine", "best espresso grinder", "buy burr grinder", "example-shop login", "best price",
@@ -367,6 +370,9 @@ def cmd_selftest():
     dup = [{"keyword": x, "label": "unclear", "confidence": "low"} for x in (k[1], k[1])]
     assert check_answer([k[1]], dup)[0] == {} and "returned 2 times" in check_answer([k[1]], dup)[1][0]
     assert parse_answer(json.dumps(ans[:1]))[0] == ans[:1]                              # a JSON array is accepted too
+    loc = [{"keyword": "espresso repair near me", "label": "Local", "confidence": "high"}]
+    assert check_answer(["espresso repair near me"], loc) == ({"espresso repair near me": ("local", "high")}, [])   # local is a core label
+    assert "not one of" in check_answer(["x"], [{"keyword": "x", "label": "shopping", "confidence": "high"}])[1][0]
     # the failed rows are re-sent, this time answered correctly
     a.out = t / "batches2"; a.size = 100
     files = cmd_batches(a)
@@ -400,14 +406,21 @@ def cmd_selftest():
     a.out_dir = t / "out"
     c = cmd_export(a)
     assert c["unclear"] == 1 and "burr grinder" in (t / "out" / "serp_list.csv").read_text()
+    with open(t / "local.csv", "w", newline="") as f:                                   # score accepts local as my_label
+        w = csv.writer(f); w.writerow(["keyword", "my_label"]); w.writerow(["espresso machine", "local"])
+    a.sample = t / "local.csv"; a.out = t / "compared2.csv"
+    assert cmd_score(a)[:2] == (0, 1)
     here = pathlib.Path(__file__).resolve().parent
     if (here / "intent_rules.json").exists():
         real = load_rules(here / "intent_rules.json"); cr, ig = compile_rules(real)
         assert classify_by_rules("best price", cr, ig)[0] == ["commercial", "transactional"]
+        assert classify_by_rules("espresso repair near me", cr, ig)[0] == ["local"]
     if (here / "classifier_prompt_v1.md").exists():
         tx = (here / "classifier_prompt_v1.md").read_text(encoding="utf-8")
         assert prompt_version(tx) == "1" and "{{KEYWORDS}}" in tx
-    print("\nselftest OK: whole-word rules, conflicts, new rows only, batches, validation faults (label, confidence, missing, "
+        assert all(f"- {lb}:" in tx for lb in ALL_LABELS), "the prompt must define every label"
+        assert "bare product or category name" in tx and "is commercial" in tx
+    print("\nselftest OK: whole-word rules, local label, conflicts, new rows only, batches, validation faults (label, confidence, missing, "
           "duplicate, extra, bad JSON), re-send, blind sample, agreement log, requeue, SERP list.")
 
 

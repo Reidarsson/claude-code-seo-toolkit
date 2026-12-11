@@ -33,7 +33,9 @@ python3 zero_volume_check.py selftest
 python3 zero_volume_check.py run --gsc queries.csv --volumes volumes.csv --top 15 --out zero_volume_groups.csv
 ```
 
-`queries.csv`: `query, impressions` (+ `clicks, position`). `volumes.csv`: `keyword, volume`. Matching is exact on
+`queries.csv`: `query, impressions` (+ `clicks, position`). `volumes.csv`: `keyword, volume`. An empty volume cell counts
+as 0: DataForSEO returns no value below its floor of about ten searches a month, so a keyword that is in the file with an
+empty volume lands in "volume 0". Only a keyword that is missing from the file is "not in list". Matching is exact on
 lower-cased text, so check singular/plural pairs first (episode 20). Anonymised queries never appear as rows in Search
 Console exports. Zeros can bring almost nothing and the third group can still be huge: that is the long tail, measured
 directly.

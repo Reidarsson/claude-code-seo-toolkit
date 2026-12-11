@@ -4,8 +4,12 @@
 From "AI SEO In Detail", Episode 27: Live SERP API, Get Real Results Programmatically
 (youtube.com/@AISEOInDetail).
 
-COST (read this first): one DataForSEO live SERP request per keyword, about $0.004 at depth 10 and about $0.008 at
-depth 30 (as of December 2026, check current pricing). 400 keywords = about $1.60 at depth 10, about $3.20 at depth 30.
+COST (read this first): one DataForSEO live SERP request per keyword, about $0.004 at depth 10, $0.006 at depth 20 and
+$0.008 at depth 30 (as of December 2026, check current pricing). 400 keywords = about $1.60 at depth 10, $2.40 at depth 20
+and $3.20 at depth 30.
+TIME: every request waits at least about 40 seconds (up to 260) while DataForSEO resolves Google's redirect links
+(resolve_goto_urls), and requests run one at a time. 100 keywords take over an hour, 400 keywords take five hours or more.
+Split a big list into batches you can leave running; cached pages are skipped, so a stopped run can simply be restarted.
 The default is a DRY RUN: it prints keywords x price and calls nothing. --live prints the same sum and waits for you to
 type yes. A results page already cached for the same settings today is never paid for twice. The parse and report
 commands and the selftest cost nothing. The real cost of every task is logged next to the snapshot.
@@ -22,7 +26,8 @@ What it does:
      --keywords to retry only those.
 
 Location, language, device and depth have no defaults on purpose: a forgotten location gives no error, only slightly
-wrong conclusions. Depth is limited to 10 or 30, the two depths with a known price.
+wrong conclusions. Depth is 10, 20 or 30, the depths with a known price. Use 20 when an exact position matters: depth counts every element
+on the page, so depth 10 often returns only 6 to 9 normal results.
 
 Credentials (environment variables only - nothing secret in this file):
   export DATAFORSEO_LOGIN="your-api-login"
@@ -42,7 +47,7 @@ import urllib.error, urllib.parse, urllib.request
 
 sys.dont_write_bytecode = True
 ENDPOINT = "https://api.dataforseo.com/v3/serp/google/organic/live/advanced"
-PRICE = {10: 0.004, 30: 0.008}          # USD per request, December 2026: $0.002 per 10 results + $0.002 for
+PRICE = {10: 0.004, 20: 0.006, 30: 0.008}          # USD per request, December 2026: $0.002 per 10 results + $0.002 for
                                         # resolve_poisoned_results. Override with --price.
 OK = 20000                              # DataForSEO status code for a successful task
 MAX_ERRORS_IN_A_ROW = 5                 # rule of thumb of this kit: stop instead of hammering a broken connection or key
@@ -213,6 +218,9 @@ def cmd_fetch(a, caller=call_api, ask=input, sleep=time.sleep):
     print(f"Settings: location {location} · language {a.language} · device {a.device} · depth {a.depth} · date {today}")
     print(f"{len(keywords)} keywords, {len(keywords) - len(todo)} already cached today, {len(todo)} to fetch.")
     print(f"Cost gate: {len(todo)} x ${unit:.3f} = about ${est:.3f}")
+    if todo:
+        print(f"Time: at least about {len(todo) * 40 / 60:.0f} minutes (each request waits 40 s or more while redirect "
+              "links are resolved; one request at a time)")
     if not a.live:
         print("DRY RUN: nothing sent. Add --live to run it (needs DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD).")
         return 0
@@ -334,6 +342,7 @@ def cmd_selftest():
     t = pathlib.Path(tempfile.mkdtemp(prefix="serp-"))
     (t / "kw.txt").write_text("manual coffee grinder\nbuy coffee grinder\nMANUAL  coffee grinder\n\nbad keyword\n", encoding="utf-8")
     assert read_keywords(t / "kw.txt") == ["manual coffee grinder", "buy coffee grinder", "bad keyword"]
+    assert round(400 * PRICE[20], 2) == 2.40
     assert round(400 * PRICE[10], 2) == 1.60 and round(400 * PRICE[30], 2) == 3.20
     ap = make_parser()
     base = ["fetch", "--keywords", str(t / "kw.txt"), "--location-code", "2840", "--language", "en", "--device", "mobile",
@@ -410,7 +419,7 @@ def make_parser():
     loc.add_argument("--location-name", help="location name instead of a code")
     f.add_argument("--language", required=True, help="language code, for example en")
     f.add_argument("--device", required=True, choices=["desktop", "mobile"])
-    f.add_argument("--depth", required=True, type=int, choices=sorted(PRICE), help="10 = page one, 30 = the first three pages")
+    f.add_argument("--depth", required=True, type=int, choices=sorted(PRICE), help="10 = page one, 20 = when an exact position matters, 30 = the first three pages")
     f.add_argument("--live", action="store_true", help="actually call the API, after a typed yes")
     f.add_argument("--price", type=float, help="USD per request, if the price list has changed")
     f.add_argument("--pause", type=float, default=0.5, help="seconds between requests")

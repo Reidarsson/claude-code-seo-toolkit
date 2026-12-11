@@ -15,14 +15,20 @@ Standard library only. Python 3.9 or newer. No `pip install`.
 In the DataForSEO dashboard you find your **API login** and **API password**. The API password is
 *not* the password you use to log in to the website.
 
-Keep them in a small file in your home folder, outside every project, readable only by you:
+Keep them in a small file in your home folder, outside every project, readable only by you. Create it
+empty and private first, then type the two lines in an editor (not on the command line: what you type
+there is saved in your shell history):
 
 ```bash
-cat > ~/.dataforseo.env <<'EOT'
+touch ~/.dataforseo.env && chmod 600 ~/.dataforseo.env
+nano ~/.dataforseo.env        # or any editor
+```
+
+The file holds two lines:
+
+```
 DATAFORSEO_LOGIN=your-api-login
 DATAFORSEO_PASSWORD=your-api-password
-EOT
-chmod 600 ~/.dataforseo.env
 ```
 
 Load them into your shell before running the script:
@@ -39,7 +45,7 @@ If a key leaks, change the API password in the dashboard — the old one stops w
 ```bash
 python3 dfs_first_call.py selftest                        # offline: fake response, no credentials needed
 python3 dfs_first_call.py balance --sandbox               # sandbox: test your setup for free
-python3 dfs_first_call.py serp "burr grinder" --sandbox   # sandbox: dummy data, not billed — write your parser here
+python3 dfs_first_call.py serp "burr grinder" --sandbox   # sandbox: dummy data, not billed, kept in seo-sandbox.db
 python3 dfs_first_call.py balance                         # free: real credentials + current balance
 python3 dfs_first_call.py serp "burr grinder"             # live: shows estimated cost, asks for a yes
 python3 dfs_first_call.py parse                           # re-parse every cached file, no calls, no cost
@@ -57,7 +63,12 @@ countries.
 ```
 cache/serp/2026-10-10/burr-grinder_us_en_d10.json   raw response, one file per keyword/location/language/depth/date
 seo.db                                              SQLite, table serp_snapshot (one row per item on the page)
+
+cache/serp-sandbox/…   and   seo-sandbox.db             the same for --sandbox runs
 ```
+
+Sandbox answers are dummy data. They get their own cache folder and their own database, so a test run can
+never end up next to your real results in `seo.db`. Delete `seo-sandbox.db` whenever you like.
 
 The script checks the cache first. If today's file exists, it reads it — no call, no cost. If not,
 it makes one paid call and **saves the raw response before parsing**. A crash in your parser costs

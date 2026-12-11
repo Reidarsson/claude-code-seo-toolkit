@@ -18,7 +18,7 @@ Measurement
 - Measure at page level first. Query reports hide a share of the queries.
 
 Keywords
-- Never sum equal search volumes. Equal numbers are one synonym group, counted once. Different numbers: take the higher.
+- Never sum equal search volumes. Equal numbers are one synonym group, counted once. Different numbers are different searches: keep them as separate rows, never merge them.
 - Run the small singular/plural validation before any big volume run, at national and regional level.
 - A volume of zero means below the floor of about ten searches a month, not zero demand.
 
@@ -50,7 +50,8 @@ Flow: `cache/` (raw JSON, dated) -> `data/analysis.db` -> `reports/`.
   It prints the estimate and the balance, and stops. Nothing is spent until the user types GO in their own terminal.
 - You may never approve your own spending. Never type, pipe or simulate the GO. "Sounds good" is not a GO.
 - If a run would cost more than the plan said, stop and ask again.
-- Use the smallest depth that answers the question: depth 10 is enough for most results-page checks.
+- Use the smallest depth that answers the question: depth 10 for features and intent, depth 20 when a position or an absence matters
+  (depth 10 can return fewer than ten organic results).
 - Scheduled runs never make paid calls.
 
 ## Never do

@@ -124,7 +124,10 @@ def has_term(keyword, terms):
 def settings_key(request_json):
     """The export settings that must match. A section-only target (a URL, or a folder filter) is allowed to differ."""
     req = {k: v for k, v in json.loads(request_json).items() if k != "target"}
-    req["filters"] = [f for f in req.get("filters", []) if isinstance(f, list) and "relative_url" not in f[0]]
+    fs = [f for f in req.get("filters", []) if isinstance(f, list)]
+    # --no-subdomains filters on each domain's own host: the names differ, but every export must have it, or none
+    req["host_only"] = any(f[0].endswith("serp_item.domain") for f in fs)
+    req["filters"] = [f for f in fs if "relative_url" not in f[0] and not f[0].endswith("serp_item.domain")]
     return json.dumps(req, sort_keys=True)
 
 
@@ -301,7 +304,7 @@ def run_verify(a, post=None):
         sys.exit("The shortlist is empty.")
     picks = rows[:a.top]
     cost = len(picks) * COST_PER_SERP
-    print(f"{len(picks)} keywords, one live SERP call each at depth {DEPTH}, about ${cost:.2f} (price from episode 39, check the current list).")
+    print(f"{len(picks)} keywords, one live SERP call each at depth {DEPTH}, about ${cost:.2f} (December 2026 price, check the current list).")
     if not a.live:
         print("DRY RUN: nothing sent, $0. First keywords:")
         for r in picks[:6]:
@@ -395,6 +398,11 @@ def cmd_selftest():
     assert merge_variants({"hand grinder": 300, "hand grinders": 300}) == {"hand grinders": "hand grinder"}
     assert merge_variants({"grinder burr": 90, "burr grinder": 90}) == {"grinder burr": "burr grinder"}   # word order, equal volume
     assert merge_variants({"hand grinder": 300, "hand grinders": 310}) == {} and merge_variants({"a kettle": 0, "a kettles": 0}) == {}
+    req = lambda d, host=None, vol=10: json.dumps({"target": d, "filters": [["keyword_data.keyword_info.search_volume", ">=", vol]]
+                                                   + (["and", ["ranked_serp_element.serp_item.domain", "in", [host, "www." + host]]] if host else [])})
+    assert settings_key(req("a.test", "a.test")) == settings_key(req("b.test", "b.test"))            # --no-subdomains on every export: fine
+    assert settings_key(req("a.test", "a.test")) != settings_key(req("b.test"))                      # on one of them: refuse
+    assert settings_key(req("a.test")) != settings_key(req("b.test", vol=50))
     demo_db(t / "ranked.db")
     (t / "queries.csv").write_text("Top queries,Clicks,Impressions,CTR,Position\ndescaling powder,0,140,0%,24.4\nhand grinders for espresso,0,3,0%,40\n")
     (t / "brands.csv").write_text("# demo\ncompetitor-b.test,competitor b\ncompetitor-b.test,cb 900*\n")

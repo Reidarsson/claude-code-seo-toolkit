@@ -33,8 +33,12 @@ Examples:
   python3 gsc_pull.py reparse                                # rebuild the tables from cache/, no API calls
   python3 gsc_pull.py selftest                               # offline test with a fake API, no key needed
 
-Daily cron (05:00): pull the last five days and overwrite them, because recent days are not final:
-  0 5 * * *  cd /path/to/gsc-pull && GSC_KEY_FILE=... /path/to/venv/bin/python gsc_pull.py pull >> pull.log 2>&1
+`pull` without dates fetches only the last 5 days. For a 28-against-28-day comparison you need 56+ days:
+  python3 gsc_pull.py pull --start <59 days ago> --end <3 days ago>        # dates as YYYY-MM-DD
+
+Daily cron (05:00): pull the last five days and overwrite them, because recent days are not final.
+Cron does not see your exported variables, so give the key file AND the property in the line:
+  0 5 * * *  cd /path/to/gsc-pull && GSC_KEY_FILE=$HOME/.gsc-service-account.json /path/to/venv/bin/python gsc_pull.py pull --site example-shop.test >> pull.log 2>&1
 
 Requires: pip install google-api-python-client google-auth
 """

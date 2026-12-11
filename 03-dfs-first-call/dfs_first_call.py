@@ -13,6 +13,8 @@ What it does, in order:
                   and saves the raw JSON to disk BEFORE parsing it.
   4. Parses the cached JSON into one row per item (date, keyword, location, device, ranks,
      type, domain, url, title) and stores the rows in a SQLite table, serp_snapshot.
+     Sandbox runs (--sandbox) are dummy data: they get their own cache folder (cache/serp-sandbox/) and their
+     own database (seo-sandbox.db), so they can never mix with real rows in seo.db.
 
 Standard library only (Python 3.9+). No pip install needed.
 
@@ -24,7 +26,7 @@ Credentials (set them in your shell, not in code):
 Examples:
   python3 dfs_first_call.py balance                       # free: check credentials + balance
   python3 dfs_first_call.py serp "burr grinder"           # live call (asks before paying), cache, parse
-  python3 dfs_first_call.py serp "burr grinder" --sandbox # sandbox host: dummy data, not billed
+  python3 dfs_first_call.py serp "burr grinder" --sandbox # sandbox host: dummy data, not billed, stored in seo-sandbox.db
   python3 dfs_first_call.py parse                         # re-parse every cached file, no calls
   python3 dfs_first_call.py selftest                      # offline test with a fake response
 
@@ -66,6 +68,11 @@ LOCATIONS = {"us": 2840, "uk": 2826, "ca": 2124, "au": 2036, "de": 2276, "se": 2
 HERE = pathlib.Path(__file__).resolve().parent
 CACHE_DIR = HERE / "cache" / "serp"
 DB_PATH = HERE / "seo.db"
+SANDBOX_DB_PATH = HERE / "seo-sandbox.db"          # sandbox rows are dummy data: never in seo.db
+
+
+def db_for(sandbox):
+    return SANDBOX_DB_PATH if sandbox else DB_PATH
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS serp_snapshot (
@@ -195,8 +202,9 @@ def cmd_serp(args):
             raise
 
     rows = parse_file(path)
-    store(rows, DB_PATH)
-    show(rows, args.top)
+    db = db_for(args.sandbox)
+    store(rows, db)
+    show(rows, args.top, db)
 
 
 def cmd_parse(args):
@@ -255,19 +263,19 @@ def store(rows, db_path):
     con.close()
 
 
-def show(rows, top):
+def show(rows, top, db=None):
     print(f"\n{'abs':>3} {'grp':>3}  {'type':<18} {'domain':<28} title")
     for r in rows[:top]:
         print(f"{r['rank_absolute'] or '':>3} {r['rank_group'] or '':>3}  {(r['type'] or '')[:18]:<18} "
               f"{(r['domain'] or '')[:28]:<28} {(r['title'] or '')[:60]}")
-    print(f"\n{len(rows)} item(s) stored in {DB_PATH.name} · table serp_snapshot")
+    print(f"\n{len(rows)} item(s) stored in {(db or DB_PATH).name} · table serp_snapshot")
 
 
 # ----------------------------------------------------------------------------- selftest
 FAKE = {
-    "status_code": 20000, "status_message": "Ok.", "cost": 0.003, "tasks_count": 1, "tasks_error": 0,
+    "status_code": 20000, "status_message": "Ok.", "cost": 0.004, "tasks_count": 1, "tasks_error": 0,
     "tasks": [{
-        "status_code": 20000, "status_message": "Ok.", "cost": 0.003,
+        "status_code": 20000, "status_message": "Ok.", "cost": 0.004,
         "data": {"keyword": "burr grinder", "location_code": 2840, "language_code": "en", "device": "desktop", "depth": 10},
         "result": [{
             "keyword": "burr grinder", "language_code": "en", "location_code": 2840,
@@ -283,9 +291,12 @@ FAKE = {
 
 
 def cmd_selftest(_args):
-    global CACHE_DIR, DB_PATH
+    global CACHE_DIR, DB_PATH, SANDBOX_DB_PATH
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="dfs-selftest-"))
-    CACHE_DIR, DB_PATH = tmp / "cache" / "serp", tmp / "seo.db"
+    CACHE_DIR, DB_PATH, SANDBOX_DB_PATH = tmp / "cache" / "serp", tmp / "seo.db", tmp / "seo-sandbox.db"
+    assert db_for(True) != db_for(False) and db_for(False) == DB_PATH, "sandbox rows must not share seo.db"
+    assert cache_path("2026-10-10", "x", "us", "en", 10, "desktop", sandbox=True).parent.parent.name == "serp-sandbox"
+    assert price_per_request(10) == 0.004 and price_per_request(30) == 0.008
     p = cache_path("2026-10-10", "burr grinder", "us", "en", 10, "desktop")
     p.parent.mkdir(parents=True)
     p.write_text(json.dumps(FAKE), encoding="utf-8")

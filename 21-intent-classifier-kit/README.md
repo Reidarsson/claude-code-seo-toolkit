@@ -12,7 +12,7 @@ A label from text is a guess about intent. It tells you where to look; the resul
 | File | What it is |
 |---|---|
 | `intent_rules.json` | The rule list: patterns per label, with a version number |
-| `classifier_prompt_v1.md` | The prompt: five fixed labels with definitions, three examples per label, the JSON answer format |
+| `classifier_prompt_v1.md` | The prompt: five core labels plus `unclear`, with definitions, three examples per label, the JSON answer format |
 | `intent_kit.py` | Runs the rules, writes the batches, validates every answer, draws the sample, scores it, stores everything in SQLite |
 | `intent-sample-sheet.xlsx` | The sample check: my label vs model label, agreement rate, the boundary that breaks, a baseline log |
 
@@ -27,9 +27,11 @@ Claude Code or another language model on your own account.
 | commercial | compare options before buying | comparison or review |
 | transactional | buy or act now | product or category page |
 | navigational | reach a specific site or brand | leave alone unless the brand is yours |
+| local | find a place or service nearby, to visit or call | location page + Google Business Profile |
 | unclear | the text can't settle it | check the results page |
 
-Keep the set small and fixed. Every label you add makes the boundaries fuzzier. One label per keyword: for planning pages,
+Five core labels plus `unclear`. A bare product or category name (`burr grinder`) is **commercial**, not transactional
+and not unclear: the searcher is still comparing options. Keep the set small and fixed. Every label you add makes the boundaries fuzzier. One label per keyword: for planning pages,
 one primary label is easier to act on. If the model can't choose, that's `unclear`.
 
 ## Run it
@@ -54,8 +56,9 @@ python3 intent_kit.py export                                    # intent_labels.
   fired: a surprising count is the first thing to read. The `ignore` list in the rule file removes phrases before
   matching, so `stove top` does not fire `top`.
 - **The rule list holds the episode's words** plus plural forms (`reviews`, `prices`, `coupons`). Add your own. Under
-  `navigational`, replace the demo names with your brand and your competitors' brands. Raise `version` when you edit.
-- **Validation:** is the label one of the five, is the confidence high, medium or low, is every keyword in the batch
+  `navigational`, replace the demo names with your brand and your competitors' brands. `near me` and `nearby` fire
+  `local`. Raise `version` when you edit.
+- **Validation:** is the label one of the six above, is the confidence high, medium or low, is every keyword in the batch
   returned exactly once? Good rows are stored. Anything that fails stays waiting and is re-sent by the next `batches` run.
 - **Prompt:** replace the demo examples with three short examples per label from your own list. Edit the shop description.
   When you change a definition, save a new file and raise `prompt_version`; every label stores the version it was made under.

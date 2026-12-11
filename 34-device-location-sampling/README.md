@@ -16,8 +16,11 @@ locations), **Step 3 Decide** (averages, cost, thresholds, your default), **Keyw
 keyword, with the cost of each profile), **How to use**. The columns are keyword, device, location, overlap_top10, local_pack,
 first_organic_pos and decision.
 
-**Cost of the sample:** 20 keywords × 2 devices = 40 requests, about 16 cents at about $0.004 per request (depth 10, DataForSEO).
-That assumes mobile costs the same as desktop. Check the cost your own response reports.
+**Cost of the sample:** 20 keywords × 2 devices = 40 requests, about 24 cents at about $0.006 per request (depth 20, DataForSEO;
+depth 10 is $0.004). That assumes mobile costs the same as desktop. Check the cost your own response reports.
+
+**Fetch the snapshots at depth 20.** Depth counts every element on the page, features included, so a depth-10 request often
+holds only 6 to 9 organic results. Two near-identical pages then can't reach 8 shared URLs, and the decision comes out wrong.
 
 ## `serp_overlap.py`
 
@@ -37,6 +40,8 @@ python3 serp_overlap.py compare --db serp.db --by location --baseline "Examplevi
   the top 3. Fewer than 5 = two different results pages. Change them with `--same` and `--similar`.
 - It flags a keyword where the local pack appears in one setting and not the other, and snapshots from different dates, since
   those overlaps also contain change over time.
+- It warns for every keyword and sample where either page has fewer than 10 organic results, with both counts and the highest
+  overlap that is possible. Re-fetch those at depth 20.
 - `first_organic_pos` is the `rank_absolute` of the first organic result. Matching URLs do not mean equal visibility: position six
   can be visible on desktop and off the first screen on mobile.
 

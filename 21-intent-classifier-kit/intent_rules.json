@@ -5,7 +5,8 @@
   "labels": {
     "informational": ["how", "what", "why", "guide"],
     "commercial": ["best", "vs", "versus", "review", "reviews", "top"],
-    "transactional": ["buy", "price", "prices", "cheap", "coupon", "coupons", "near me"],
-    "navigational": ["example-shop", "competitor-a", "competitor-b"]
+    "transactional": ["buy", "price", "prices", "cheap", "coupon", "coupons"],
+    "navigational": ["example-shop", "competitor-a", "competitor-b"],
+    "local": ["near me", "nearby"]
   }
 }

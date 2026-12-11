@@ -1,8 +1,12 @@
 -- dashboard_views.sql: the four saved queries behind the one-page dashboard, as SQLite views.
 -- From "AI SEO In Detail", Episode 49: Monthly Monitoring Dashboard (youtube.com/@AISEOInDetail).
 -- Cost: $0. No API calls, no keys. Add it to your database:   sqlite3 data/seo.db < dashboard_views.sql
--- Then set your hostname, or every view stays empty:
+-- Then set your hostname:
 --   UPDATE dashboard_settings SET value = 'www.your-site.com' WHERE name = 'own_host';
+-- Until you do, everything read from gsc_page_day stays empty: the Search Console columns of funnel_monthly
+-- (with_impressions, with_clicks and the shares built on them), all of outcomes_compare, and the "Google organic
+-- sessions vs clicks" check in measurement_health. The GA4 hostName check shows RED. The monthly rows, the index
+-- sample check and alerts still show.
 --
 --   funnel_monthly      the five steps per month
 --   outcomes_compare    clicks against the previous month, or the same month last year once that exists
