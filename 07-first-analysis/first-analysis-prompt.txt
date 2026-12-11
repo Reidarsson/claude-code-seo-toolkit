@@ -1,0 +1,27 @@
+First-analysis prompt — AI SEO In Detail, Episode 7 (youtube.com/@AISEOInDetail)
+Paste into Claude Code in your episode-6 workspace (CLAUDE.md with the cost-gate rule, DataForSEO credentials
+loaded as environment variables). The shop and the keywords are made up: replace them with your own.
+
+----------------------------------------------------------------------------------------------------------
+For these 10 coffee-equipment keywords, get US search volumes and the live Google results page.
+Store everything in seo.db. Tell me who ranks, and which features appear.
+
+burr grinder
+espresso machine for home
+hand grinder for espresso
+gooseneck kettle
+coffee scale
+pour over coffee maker
+milk frother handheld
+espresso tamper
+coffee dripper
+coffee grinder cleaning tablet
+
+Plan first: check the cache, then show me the paid calls, how many, and the estimated cost, and wait for my GO.
+Save every raw response to cache/ before parsing. In the summary, count the organic results per keyword.
+----------------------------------------------------------------------------------------------------------
+
+Expected gate (prices as of Dec 2026, check current pricing):
+  1 × search volume task (10 keywords)  ≈ $0.09
+ 10 × live SERP, advanced, depth 10     ≈ $0.04
+  Total ≈ $0.13 · cache hits: 0 · type GO to continue

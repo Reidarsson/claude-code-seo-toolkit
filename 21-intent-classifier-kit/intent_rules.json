@@ -1,0 +1,11 @@
+{
+  "version": "rules-v1",
+  "how_to": "Whole-word patterns per label. Edit them for your own list and raise the version when you do. Under navigational, replace the demo names with your brand and your competitors' brands. 'ignore' phrases are removed before matching, so a product name like 'stove top' does not fire the word 'top'.",
+  "ignore": ["stove top"],
+  "labels": {
+    "informational": ["how", "what", "why", "guide"],
+    "commercial": ["best", "vs", "versus", "review", "reviews", "top"],
+    "transactional": ["buy", "price", "prices", "cheap", "coupon", "coupons", "near me"],
+    "navigational": ["example-shop", "competitor-a", "competitor-b"]
+  }
+}

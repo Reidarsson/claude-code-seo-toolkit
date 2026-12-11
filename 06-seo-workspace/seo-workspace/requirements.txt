@@ -1,0 +1,6 @@
+# One command gets the same setup back on any machine:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# SQLite needs nothing: it is built into Python. scripts/paid.py and serp_check.py use only the standard library.
+requests                    # HTTP library for the APIs you script yourself
+google-api-python-client    # Search Console + Analytics (installs google-auth too)
+pandas                      # tables, if you like them

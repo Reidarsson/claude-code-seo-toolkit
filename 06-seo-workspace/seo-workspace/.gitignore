@@ -1,0 +1,11 @@
+# Keys never live in the project (they are in ~/.seo-secrets/), but just in case:
+*.env
+*.key
+*service-account*.json
+# the virtual environment is rebuilt from requirements.txt
+.venv/
+__pycache__/
+# The database is rebuilt from cache/ by the scripts. cache/ is the valuable folder: keep it backed up,
+# and commit it only if the repository is private.
+data/*.db
+data/*.db-*

@@ -1,0 +1,6 @@
+# Made-up example keywords for example-shop.test (a fictional coffee equipment shop). One per line.
+burr grinder
+espresso machine for home
+hand grinder for espresso
+gooseneck kettle
+coffee scale

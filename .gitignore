@@ -1,0 +1,26 @@
+# keys never belong here
+.env
+*.env
+*service-account*.json
+*-key.json
+*.pem
+
+# your data
+*.db
+*.sqlite
+**/cache/**
+!**/cache/**/
+**/reports/**
+**/depth_report/**
+!.gitkeep
+*.csv
+!*template.csv
+!*.example.csv
+index_samples.json
+recheck.txt
+
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+._*

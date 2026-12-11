@@ -1,0 +1,10 @@
+# Brand patterns, one per line: domain,pattern. Made-up examples: replace them with your competitors' names.
+# A pattern is matched as whole words on the normalized keyword (lowercase, no punctuation). * matches any word ending.
+# Include the name, its spelling variants, product lines and support terms. Keyword rows that match are dropped.
+competitor-b.test,competitor b
+competitor-b.test,competitorb
+competitor-b.test,cb 900*
+competitor-d.test,competitor d
+competitor-d.test,competitord
+competitor-a.test,competitor a
+competitor-a.test,competitora reviews
